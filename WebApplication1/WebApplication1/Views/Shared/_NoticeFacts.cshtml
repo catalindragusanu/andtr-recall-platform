@@ -1,0 +1,18 @@
+@* Partial: the key facts of one notice, used by the employee and customer pages. *@
+@model Notice
+@{ string D(DateTime? d) => d?.ToString("dd MMM yyyy") ?? "not recorded"; }
+<dl class="row mb-0 notice-facts">
+  <dt class="col-sm-4">Recall number</dt><dd class="col-sm-8">@Model.RecallNumber</dd>
+  <dt class="col-sm-4">Recall class</dt><dd class="col-sm-8"><span class="badge badge-class-@(Model.RecallClass ?? "none")">@Model.ClassLabel</span></dd>
+  <dt class="col-sm-4">Product</dt><dd class="col-sm-8">@(Model.TradeName ?? Model.ProductCodeName ?? "not recorded")</dd>
+  <dt class="col-sm-4">Company</dt><dd class="col-sm-8">@(Model.FirmName ?? "not recorded")</dd>
+  <dt class="col-sm-4">Affected devices</dt><dd class="col-sm-8 notice-desc">@(Model.ProductDescription ?? "not recorded")</dd>
+  <dt class="col-sm-4">Reason for recall</dt><dd class="col-sm-8">@(Model.ManufacturerRecallReason ?? "not recorded")</dd>
+  <dt class="col-sm-4">Classification date</dt><dd class="col-sm-8">@D(Model.CenterClassificationDate) <span class="text-muted small">(FDA centre classification)</span></dd>
+  <dt class="col-sm-4">Posted date</dt><dd class="col-sm-8">@D(Model.PostedInternetDate)</dd>
+  <dt class="col-sm-4">Termination date</dt><dd class="col-sm-8">@D(Model.TerminationDate) @if (Model.TerminationDate is null) { <span class="badge text-bg-warning ms-1">Not yet terminated</span> }</dd>
+  @if (SafeLinks.IsHttpUrl(Model.WebAddress)) {
+  <dt class="col-sm-4">Source reference</dt><dd class="col-sm-8 text-break"><a href="@Model.WebAddress" rel="noopener noreferrer" target="_blank">View the original FDA notice<span class="visually-hidden"> (opens in a new tab)</span></a></dd> }
+  else if (!string.IsNullOrWhiteSpace(Model.WebAddress)) {
+  <dt class="col-sm-4">Source reference</dt><dd class="col-sm-8 text-break">@Model.WebAddress</dd> }
+</dl>

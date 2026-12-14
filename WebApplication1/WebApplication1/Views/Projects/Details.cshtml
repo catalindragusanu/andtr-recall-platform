@@ -1,0 +1,37 @@
+@* One project with its reviews and the form to create a new review (US-11, US-13). *@
+@model Project
+@{ ViewData["Title"] = Model.Name; }
+<nav aria-label="Breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a asp-action="Index">Projects</a></li>
+  <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+</ol></nav>
+<h1 class="h3">@Model.Name <small class="text-muted">@Model.Customer!.Name</small></h1>
+@if (!string.IsNullOrWhiteSpace(Model.DeviceDescription)) { <p class="text-secondary">@Model.DeviceDescription</p> }
+<p class="small text-muted">Created @Model.CreatedAt.ToString("dd MMM yyyy")</p>
+@if (ViewData["ShowLiveHeartRate"] is true) {
+  <section class="mb-4" aria-labelledby="watch-heading">
+    <h2 id="watch-heading" class="h5">Live watch heart rate</h2>
+    <partial name="_LiveHeartRate" />
+  </section>
+}
+@section Scripts {
+  @if (ViewData["ShowLiveHeartRate"] is true) {
+    <script src="~/js/heart-live.js" asp-append-version="true"></script>
+  }
+}
+<h2 class="h5">Reviews</h2>
+@if (Model.Reviews.Count == 0) { <div class="alert alert-secondary">No reviews yet. Create the first review below, then add notices to it from the notice search.</div> }
+else { <div class="table-responsive"><table class="table align-middle"><thead><tr><th scope="col">Review</th><th scope="col">Status</th><th scope="col">Notices</th><th scope="col">Shared</th><th scope="col">Created</th></tr></thead><tbody>
+@foreach (var r in Model.Reviews.OrderBy(r => r.Name)) {
+ <tr><td><a asp-controller="Reviews" asp-action="Details" asp-route-id="@r.ReviewId">@r.Name</a></td>
+   <td><span class="badge @(r.Status == ReviewStatus.Done ? "text-bg-success" : "text-bg-secondary")">@r.Status</span></td>
+   <td>@r.ReviewNotices.Count</td>
+   <td>@if (r.Shares.Any(s => s.RevokedAt == null)) { <span class="badge text-bg-info">Yes</span> } else { <span class="text-muted">No</span> }</td>
+   <td class="text-nowrap small text-muted">@r.CreatedAt.ToString("dd MMM yyyy")</td></tr> }
+</tbody></table></div> }
+<form id="new-review" asp-controller="Reviews" asp-action="Create" method="post" class="card card-body row g-2 mt-3 mx-0">
+  <input type="hidden" name="projectId" value="@Model.ProjectId" />
+  <div class="col-md-6"><label class="form-label" for="name">New review name</label><input id="name" name="name" class="form-control" required maxlength="200" placeholder="e.g. Initial recall review" /></div>
+  <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary">Create review</button></div>
+</form>
+@if (ViewData[ProjectSuggestionsViewModel.Key] is ProjectSuggestionsViewModel suggestions) { <partial name="_ProjectSuggestions" model="suggestions" /> }

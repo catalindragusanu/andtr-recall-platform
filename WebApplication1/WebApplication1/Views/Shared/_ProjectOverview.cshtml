@@ -1,0 +1,79 @@
+@* Live project overview pop-up. Filled by project-overview.js from /ProjectOverview/Index/{id}; polls every 10 s while open (304 when unchanged). *@
+<dialog id="project-overview" class="project-overview" aria-labelledby="overview-title">
+  <header class="overview-header">
+    <div>
+      <h2 id="overview-title" class="h4 mb-1">Project overview</h2>
+      <p class="overview-live small mb-0"><span class="overview-dot" aria-hidden="true"></span><span data-overview="updated"></span></p>
+    </div>
+    <form method="dialog"><button class="btn btn-sm btn-outline-secondary" autofocus>Close</button></form>
+  </header>
+  <div class="overview-body">
+    <p role="status" data-overview="status"></p>
+    <p class="visually-hidden" aria-live="polite" data-overview="announce"></p>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-overview="retry" hidden>Retry update</button>
+    <div data-overview="content" hidden>
+      <p class="overview-description" data-overview="description"></p>
+      <div class="overview-top">
+        <section class="overview-risk" aria-labelledby="overview-risk-h">
+          <h3 class="h6" id="overview-risk-h">Risk level</h3>
+          <svg class="overview-gauge" viewBox="0 0 120 70" aria-hidden="true" focusable="false">
+            <path class="track" d="M12 62 A48 48 0 0 1 108 62" pathLength="100" />
+            <path class="value" data-overview="gauge" d="M12 62 A48 48 0 0 1 108 62" pathLength="100" />
+          </svg>
+          <p class="overview-level" data-overview="level"></p>
+          <p class="small text-muted mb-0" data-overview="explanation"></p>
+        </section>
+        <dl class="overview-figures" aria-label="Key figures">
+          <div><dt>Reviews</dt><dd data-figure="reviews">0</dd></div>
+          <div><dt>Notices</dt><dd data-figure="notices">0</dd></div>
+          <div class="fig-c1"><dt>Class I</dt><dd data-figure="classI">0</dd></div>
+          <div><dt>Shared</dt><dd data-figure="shared">0</dd></div>
+          <div><dt>Comments</dt><dd data-figure="comments">0</dd></div>
+        </dl>
+      </div>
+      <div class="overview-charts">
+        <section aria-labelledby="overview-progress">
+          <h3 class="h6" id="overview-progress">Review progress</h3>
+          <div data-overview="progress"></div>
+          <p class="small mb-0 mt-2" data-overview="shared"></p>
+        </section>
+        <section aria-labelledby="overview-classes">
+          <h3 class="h6" id="overview-classes">Linked notices by FDA class</h3>
+          <div class="overview-donut-wrap">
+            <svg class="overview-donut" viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+              <circle class="ring" cx="21" cy="21" r="15.9" />
+              <circle class="seg seg-0" data-donut="0" cx="21" cy="21" r="15.9" pathLength="100" />
+              <circle class="seg seg-1" data-donut="1" cx="21" cy="21" r="15.9" pathLength="100" />
+              <circle class="seg seg-2" data-donut="2" cx="21" cy="21" r="15.9" pathLength="100" />
+              <circle class="seg seg-3" data-donut="3" cx="21" cy="21" r="15.9" pathLength="100" />
+              <text x="21" y="21.5" class="donut-total" data-overview="donut-total">0</text>
+              <text x="21" y="27" class="donut-cap">notices</text>
+            </svg>
+            <div class="overview-donut-legend" data-overview="classes"></div>
+          </div>
+        </section>
+      </div>
+      <div class="overview-charts mt-3">
+        <section aria-labelledby="overview-years">
+          <h3 class="h6" id="overview-years">Notices by classification year</h3>
+          <div class="overview-years" data-overview="years" aria-hidden="true"></div>
+          <p class="visually-hidden" data-overview="years-text"></p>
+        </section>
+        <section aria-labelledby="overview-firms">
+          <h3 class="h6" id="overview-firms">Top companies</h3>
+          <div data-overview="firms"></div>
+        </section>
+      </div>
+      <div class="overview-charts mt-3">
+        <section aria-labelledby="overview-activity">
+          <h3 class="h6" id="overview-activity">Recent activity</h3>
+          <ul class="overview-list overview-feed list-unstyled mb-0" data-overview="activity"></ul>
+        </section>
+        <section aria-labelledby="overview-reviews">
+          <h3 class="h6" id="overview-reviews">Reviews</h3>
+          <ul class="overview-list list-unstyled mb-0" data-overview="reviews"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</dialog>

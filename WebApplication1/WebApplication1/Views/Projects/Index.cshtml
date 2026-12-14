@@ -1,0 +1,127 @@
+@* WF-05 Projects dashboard (US-10, US-11): summary figures, search, status filter and new project form. *@
+@model ProjectsViewModel
+@{
+  ViewData["Title"] = "Projects & reviews";
+  var filtered = !string.IsNullOrWhiteSpace(Model.Q) || !string.IsNullOrEmpty(Model.Status);
+  var icons = Url.Content("~/img/icons.svg");
+  string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+  // Sparkline geometry: one point per year (missing years count as 0) in a 600 x 80 box.
+  var trend = Model.Trend;
+  var years = trend.Count == 0 ? new List<YearCount>() : Enumerable.Range(trend[0].Year, trend[^1].Year - trend[0].Year + 1)
+      .Select(y => new YearCount(y, trend.FirstOrDefault(t => t.Year == y)?.Count ?? 0)).ToList();
+  var max = Math.Max(1, years.Select(y => y.Count).DefaultIfEmpty(0).Max());
+  var pts = years.Select((y, i) => (X: years.Count == 1 ? 300.0 : i * 600.0 / (years.Count - 1), Y: 76 - y.Count * 70.0 / max, y)).ToList();
+  var line = string.Join(" ", pts.Select(p => F(p.X) + "," + F(p.Y)));
+  var peak = pts.Count == 0 ? default : pts.MaxBy(p => p.y.Count);
+}
+<div class="page-head">
+  <div><p class="eyebrow mb-1">Workspace</p><h1>Projects &amp; reviews</h1></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" asp-controller="Notices" asp-action="Index"><svg class="icon" aria-hidden="true"><use href="@icons#search" /></svg>Search notices</a>
+    <a class="btn btn-primary" href="#new-project"><svg class="icon" aria-hidden="true"><use href="@icons#plus" /></svg>New project</a>
+  </div>
+</div>
+
+<section aria-label="Summary" class="kpis">
+  <div class="card stat-card h-100"><div class="card-body"><svg class="icon stat-icon" aria-hidden="true"><use href="@icons#folder" /></svg><div class="stat-value" data-count="@Model.Stats.Projects">@Model.Stats.Projects</div><div class="stat-label">Projects</div></div></div>
+  <div class="card stat-card h-100"><div class="card-body"><svg class="icon stat-icon" aria-hidden="true"><use href="@icons#pulse" /></svg><div class="stat-value" data-count="@Model.Stats.OpenReviews">@Model.Stats.OpenReviews</div><div class="stat-label">Reviews in progress</div></div></div>
+  <div class="card stat-card h-100"><div class="card-body"><svg class="icon stat-icon" aria-hidden="true"><use href="@icons#badge-check" /></svg><div class="stat-value" data-count="@Model.Stats.DoneReviews">@Model.Stats.DoneReviews</div><div class="stat-label">Reviews done</div></div></div>
+  <div class="card stat-card h-100"><div class="card-body"><svg class="icon stat-icon" aria-hidden="true"><use href="@icons#share" /></svg><div class="stat-value" data-count="@Model.Stats.SharedReviews">@Model.Stats.SharedReviews</div><div class="stat-label">Shared with customers</div></div></div>
+</section>
+@if (years.Count > 1) {
+<section class="glass trend-card" aria-labelledby="trend-heading">
+  <div class="trend-head">
+    <h2 id="trend-heading">Recall activity in the FDA dataset</h2>
+    <span class="small text-muted">Peak: <strong class="mono">@peak.y.Count</strong> notices in <span class="mono">@peak.y.Year</span></span>
+  </div>
+  <svg class="sparkline" viewBox="0 0 600 80" preserveAspectRatio="none" role="img" aria-label="Recall notices per classification year, @years[0].Year to @years[^1].Year. Highest: @peak.y.Count in @peak.y.Year.">
+    <defs><linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="spark-stop-1" /><stop offset="1" class="spark-stop-2" /></linearGradient></defs>
+    <polygon class="area" points="0,80 @line 600,80" />
+    <polyline class="line" points="@line" vector-effect="non-scaling-stroke" />
+    @foreach (var p in pts) { <rect x="@F(p.X - 300.0 / Math.Max(1, years.Count - 1))" y="0" width="@F(600.0 / Math.Max(1, years.Count - 1))" height="80" class="spark-hit"><title>@p.y.Year: @p.y.Count notice(s)</title></rect> }
+  </svg>
+  <div class="spark-axis" aria-hidden="true"><span>@years[0].Year</span><span>@years[years.Count / 2].Year</span><span>@years[^1].Year</span></div>
+</section> }
+
+<form method="get" class="glass search-hero row g-2 mx-0 align-items-end" role="search">
+  <div class="col-12 col-md-5"><label class="form-label" for="q">Find project, customer or review</label><input id="q" name="q" value="@Model.Q" class="form-control" /></div>
+  <div class="col-6 col-md-3"><label class="form-label" for="status">Review status</label><select id="status" name="status" class="form-select"><option value="">Any</option>
+    <option value="In progress" selected="@(Model.Status=="In progress")">In progress</option><option value="Done" selected="@(Model.Status=="Done")">Done</option></select></div>
+  <div class="col-6 col-md-4 d-flex gap-2"><button class="btn btn-primary">Find</button><a class="btn btn-outline-secondary" asp-action="Index">Clear</a></div>
+</form>
+@if (filtered) { <p class="text-muted small" role="status">@Model.Projects.Count project(s) match the current filter.</p> }
+@if (Model.Projects.Count == 0) {
+  <div class="empty-state"><svg class="icon icon-xl" aria-hidden="true"><use href="@icons#folder" /></svg><p>@(filtered ? "No projects found. Try clearing your filters." : "No projects yet. Create one below.")</p></div>
+}
+<div class="project-previews">
+@foreach (var p in Model.Projects) {
+  var counts = Model.ReviewCounts[p.ProjectId];
+  var preview = p.Reviews.OrderBy(r => r.Status != ReviewStatus.InProgress)
+      .ThenByDescending(r => r.CreatedAt).ThenBy(r => r.ReviewId).Take(2).ToList();
+  var openReview = preview.FirstOrDefault(r => r.Status == ReviewStatus.InProgress);
+  <article class="card card-interactive project-preview" aria-labelledby="project-@p.ProjectId">
+    <div class="card-body">
+      <div class="project-preview-head">
+        <div>
+          <p class="project-customer mb-1">@p.Customer!.Name</p>
+          <h2 id="project-@p.ProjectId" class="h5 mb-1"><a asp-action="Details" asp-route-id="@p.ProjectId">@p.Name</a></h2>
+          @if (p.Name == WebApplication1.Services.LiveHeartMonitor.ProjectName) { <span class="heart-badge"><svg class="icon" aria-hidden="true"><use href="@icons#pulse" /></svg>Live heart monitor</span> }
+          <p class="text-muted small mb-2 mono">Created @p.CreatedAt.ToString("dd MMM yyyy")</p>
+        </div>
+        @if (Model.Risk.TryGetValue(p.ProjectId, out var risk)) { <partial name="_RiskRing" model="risk" /> }
+      </div>
+      @if (!string.IsNullOrWhiteSpace(p.DeviceDescription)) {
+        <p class="project-description text-secondary">@p.DeviceDescription</p>
+      }
+      @if (counts.Total == 0) {
+        <p class="text-muted mb-0">No reviews yet.</p>
+      } else {
+        <p class="project-review-counts small mb-2">@counts.InProgress in progress · @counts.Done done · @counts.Shared shared</p>
+        @if (p.Reviews.Count < counts.Total) {
+          <p class="text-muted small mb-2">@p.Reviews.Count of @counts.Total reviews match your filters.</p>
+        }
+        <ul class="project-review-list list-unstyled mb-0">
+          @foreach (var r in preview) {
+            var shared = r.Shares.Any(s => s.RevokedAt == null);
+            <li>
+              <a asp-controller="Reviews" asp-action="Details" asp-route-id="@r.ReviewId">@r.Name</a>
+              <div class="project-review-meta small">
+                <span class="badge @(r.Status == ReviewStatus.Done ? "text-bg-success" : "text-bg-secondary")">@r.Status</span>
+                <span>@r.ReviewNotices.Count @(r.ReviewNotices.Count == 1 ? "notice" : "notices")</span>
+                <span>@(shared ? "Shared" : "Not shared")</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div class="card-footer project-preview-footer">
+      <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@p.ProjectId" data-project-overview="@Url.Action("Index", "ProjectOverview", new { id = p.ProjectId })">Live overview<span class="visually-hidden"> for @p.Name</span></a>
+      @if (openReview != null) {
+        <a class="btn btn-sm btn-primary" asp-controller="Reviews" asp-action="Details" asp-route-id="@openReview.ReviewId">Continue review<span class="visually-hidden">: @openReview.Name</span></a>
+      } else if (counts.Total == 0) {
+        <a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@p.ProjectId" asp-fragment="new-review">Create first review<span class="visually-hidden"> for @p.Name</span></a>
+      } else {
+        <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@p.ProjectId">Open project<span class="visually-hidden">: @p.Name</span></a>
+      }
+      @if (counts.Total > preview.Count && openReview != null) {
+        <a asp-action="Details" asp-route-id="@p.ProjectId">View all @counts.Total reviews<span class="visually-hidden"> for @p.Name</span></a>
+      }
+    </div>
+  </article>
+}
+</div>
+<partial name="_ProjectOverview" />
+
+@section Scripts {
+  <script src="~/js/project-overview.js" asp-append-version="true"></script>
+}
+<div class="card mt-4" id="new-project"><div class="card-body"><h2 class="h5">New device project</h2>
+@if (Model.Customers.Count == 0) { <div class="alert alert-info">There are no customer organisations yet. <a asp-controller="Staff" asp-action="CreateCustomer">Create a customer account</a> first.</div> }
+<form asp-action="Create" method="post" class="row g-2">
+  <div class="col-md-4"><label class="form-label" for="customerId">Customer</label><select id="customerId" name="customerId" class="form-select" required>
+    <option value="">Choose…</option>@foreach (var c in Model.Customers) { <option value="@c.CustomerId">@c.Name</option> }</select></div>
+  <div class="col-md-4"><label class="form-label" for="name">Project / device name</label><input id="name" name="name" class="form-control" required maxlength="200" /></div>
+  <div class="col-md-4"><label class="form-label" for="deviceDescription">Description</label><input id="deviceDescription" name="deviceDescription" class="form-control" maxlength="2000" /></div>
+  <div class="col-12"><button class="btn btn-primary">Create project</button> <a asp-controller="Staff" asp-action="CreateCustomer" class="btn btn-link">Need a new customer?</a></div>
+</form></div></div>

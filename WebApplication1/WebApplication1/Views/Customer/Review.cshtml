@@ -1,0 +1,48 @@
+@* WF-09 Customer review page (US-20, US-21, US-22): notices, shared comments and the comment form. *@
+@model Review
+@{ ViewData["Title"] = Model.Name; Func<Comment, string> authorKind = c => c.Author?.CustomerId != null ? "Customer" : "Employee"; }
+<nav aria-label="Breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a asp-action="Index">My projects</a></li>
+  <li class="breadcrumb-item"><a asp-action="Project" asp-route-id="@Model.ProjectId">@Model.Project!.Name</a></li>
+  <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+</ol></nav>
+<div class="d-flex justify-content-between flex-wrap gap-2">
+  <h1 class="h3">@Model.Name</h1>
+  <div><span class="badge fs-6 @(Model.Status == "Done" ? "text-bg-success" : "text-bg-secondary")">Status: @Model.Status</span>
+    <a class="btn btn-outline-primary btn-sm ms-2" asp-action="Pdf" asp-route-id="@Model.ReviewId">Download PDF</a></div>
+</div>
+<p class="text-muted small">Prepared by ANDtr for @Model.Project!.Customer?.Name · @Model.ReviewNotices.Count source notice(s)@(Model.CompletedAt is { } done ? " · completed " + done.ToString("dd MMM yyyy") : "")</p>
+<partial name="_RiskProfile" model="RiskProfile.From(Model.ReviewNotices.Select(rn => rn.Notice))" />
+<section class="card review-findings my-3"><div class="card-body">
+  <h2 class="h5">Findings summary</h2>
+  @if (!string.IsNullOrWhiteSpace(Model.Summary)) { <p class="mb-0 comment-body">@Model.Summary</p> }
+  else { <p class="text-muted mb-0">ANDtr has yet to add a findings summary.</p> }
+</div></section>
+
+<nav class="d-flex flex-wrap gap-3 my-3" aria-label="Review sections">
+  <a href="#notices">Supporting notices</a>
+  <a href="#comments">Review discussion</a>
+</nav>
+<h2 id="notices" class="h5 mt-3">Supporting notices (@Model.ReviewNotices.Count)</h2>
+@if (Model.ReviewNotices.Count == 0) { <p class="text-muted">No notices have been added yet.</p> }
+@foreach (var rn in Model.ReviewNotices.OrderBy(x => x.AddedAt)) {
+  var n = rn.Notice!;
+  var notes = Model.Comments.Where(c => c.NoticeId == n.NoticeId).ToList();
+  <article class="card mb-3"><div class="card-body">
+    <h3 class="h6">@n.RecallNumber – @(n.TradeName ?? n.ProductCodeName)</h3>
+    <partial name="_NoticeFacts" model="n" />
+    @if (notes.Count > 0) { <h4 class="h6 mt-3">Comments on this notice</h4>
+      @foreach (var c in notes) { <div class="p-2 mb-1 comment-shared"><div class="small text-muted">@c.Author?.DisplayName (@authorKind(c)) · @c.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</div><div class="comment-body">@c.Body</div></div> } }
+    <details class="mt-2"><summary>Comment on this notice</summary>
+      <form asp-action="Comment" method="post" class="mt-2"><input type="hidden" name="id" value="@Model.ReviewId" /><input type="hidden" name="noticeId" value="@n.NoticeId" />
+        <label class="visually-hidden" for="c-@n.NoticeId">Your comment</label><textarea id="c-@n.NoticeId" name="body" class="form-control mb-2" rows="2" maxlength="2000" required></textarea>
+        <button class="btn btn-sm btn-primary">Post comment</button></form></details>
+  </div></article> }
+
+<section id="comments" class="mt-4"><h2 class="h5">Review discussion</h2>
+@foreach (var c in Model.Comments.Where(c => c.NoticeId is null)) {
+  <div class="p-2 mb-2 comment-shared"><div class="small text-muted">@c.Author?.DisplayName (@authorKind(c)) · @c.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</div><div class="comment-body">@c.Body</div></div> }
+@if (!Model.Comments.Any(c => c.NoticeId is null)) { <p class="text-muted">No review-level comments yet.</p> }
+<form asp-action="Comment" method="post" class="card card-body mt-2"><input type="hidden" name="id" value="@Model.ReviewId" />
+  <label class="form-label" for="rb">Comment on the whole review</label><textarea id="rb" name="body" class="form-control mb-2" rows="3" maxlength="2000" required></textarea>
+  <div><button class="btn btn-primary btn-sm">Post comment</button></div></form></section>

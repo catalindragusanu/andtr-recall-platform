@@ -1,0 +1,40 @@
+@* WF-01 Login (US-01): email and password form with remember-me. *@
+@model LoginViewModel
+@{ ViewData["Title"] = "Log in"; }
+<div class="auth-wrap login-space">
+<div class="login-scene" aria-hidden="true">
+  <div class="login-parallax">
+    <div class="login-floor"></div>
+    <div class="login-orbit login-orbit-outer"></div>
+    <div class="login-orbit login-orbit-inner"></div>
+    <div class="login-crystal">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="login-core"></div>
+    <div class="login-crystal login-crystal-small">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <span class="login-signal s1"></span><span class="login-signal s2"></span><span class="login-signal s3"></span>
+    <span class="login-signal s4"></span><span class="login-signal s5"></span><span class="login-signal s6"></span>
+  </div>
+</div>
+<div class="glass auth-card login-card">
+<a class="brand" asp-controller="Home" asp-action="Index"><svg class="logo" aria-hidden="true"><use href="@Url.Content("~/img/icons.svg")#logo" /></svg><span>ANDtr Recall<small>Intelligence</small></span></a>
+<h1>Welcome back</h1>
+<p class="text-muted mb-4">Log in to your ANDtr workspace.</p>
+<form asp-action="Login" method="post">
+  <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+  <input type="hidden" asp-for="ReturnUrl" />
+  <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="username" autofocus /><span asp-validation-for="Email" class="text-danger"></span></div>
+  <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="current-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
+  <div class="form-check mb-3"><input asp-for="RememberMe" class="form-check-input" /><label asp-for="RememberMe" class="form-check-label"></label></div>
+  <button class="btn btn-primary w-100" type="submit">Log in</button>
+</form>
+<p class="mt-4 mb-0 small text-muted">Employee without an account? <a asp-action="Register">Register</a>. Customers: your ANDtr contact creates your account.</p>
+</div>
+<button type="button" class="btn btn-sm login-motion" hidden>Pause background</button>
+</div>
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script src="~/js/login-scene.js" asp-append-version="true"></script>
+}

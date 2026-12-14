@@ -1,0 +1,6 @@
+digraph M { rankdir=TB; newrank=true; nodesep=0.8; ranksep=0.6; node [shape=box, fontname="Courier", fontsize=10, style="filled", fillcolor="#ffffff", color="#0b3c5d", penwidth=1.4]; edge [dir=both, color="#475467"];
+ v [label="VIEWS (Razor)\n\nHome: Index, Privacy, Status\lAccount: Login, Register,\l  Pending, AccessDenied\lStaff: Approvals, CreateCustomer\lNotices: Index, Details\lProjects: Index, Details\lReviews: Details, Share,\l  ConfirmRemove\lCustomer: Index, Project, Review\lShared: _Layout, _NoticeFacts\l", color="#067647"];
+ c [label="CONTROLLERS\n\nHomeController\lAccountController\lStaffController   [Employee]\lNoticesController [Employee]\lProjectsController[Employee]\lReviewsController [Employee]\lCustomerController[Customer]\l"];
+ s [label="SERVICES\n\nCurrentActor\lWorkspaceService\lNoticeSearchService\lReportService (QuestPDF)\lSafeLinks\l", color="#6b2f8a"];
+ m [label="MODELS / DATA\n\nApplicationUser, Customer\lProject, Review, Notice\lReviewNotice, Comment\lReviewShare, ViewModels\lApplicationDbContext\lCatalogImporter, DbSeeder\lRichDemoSeeder, Migrations\l", color="#b54708"];
+ v -> c; c -> s; s -> m; {rank=same; v; c;} {rank=same; m; s;} }

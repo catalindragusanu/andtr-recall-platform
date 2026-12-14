@@ -1,0 +1,57 @@
+@* Public welcome page: live figures from the FDA dataset, a radar visual and links to log in or register. *@
+@model LandingViewModel
+@{ ViewData["Title"] = "Welcome"; var icons = Url.Content("~/img/icons.svg"); var years = Model.FirstYear is { } f && Model.LastYear is { } l ? $"{f}–{l}" : "all years"; }
+<section class="hero">
+  <div class="reveal">
+    <span class="status-line"><span class="live" aria-hidden="true"></span>@Model.Notices.ToString("N0") FDA recall notices indexed</span>
+    <h1>Recall intelligence for <span class="gradient-text">medical devices</span>.</h1>
+    <p class="lead">Find FDA recall notices that matter for a device project, see the risk at a glance, and share clear findings with your customer.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Login">Log in <svg class="icon ms-1" aria-hidden="true"><use href="@icons#arrow-right" /></svg></a>
+      <a class="btn btn-outline-secondary btn-lg" asp-controller="Account" asp-action="Register">Register as employee</a>
+    </div>
+    <p class="hero-note">Customer accounts are created by ANDtr employees.</p>
+  </div>
+  <div class="hero-visual reveal reveal-2" aria-hidden="true">
+    <svg class="radar" viewBox="0 0 400 400" role="presentation" focusable="false">
+      <defs>
+        <linearGradient id="sweep-fill" gradientUnits="userSpaceOnUse" x1="200" y1="20" x2="84" y2="62">
+          <stop offset="0" class="sweep-stop-1" /><stop offset="1" class="sweep-stop-2" />
+        </linearGradient>
+      </defs>
+      <circle class="ring ring-outer" cx="200" cy="200" r="180" />
+      <circle class="ring" cx="200" cy="200" r="135" />
+      <circle class="ring" cx="200" cy="200" r="90" />
+      <circle class="ring" cx="200" cy="200" r="45" />
+      <line class="axis" x1="20" y1="200" x2="380" y2="200" />
+      <line class="axis" x1="200" y1="20" x2="200" y2="380" />
+      <g class="sweep">
+        <path d="M200 200 L200 20 A180 180 0 0 0 84.3 62.1 Z" fill="url(#sweep-fill)" />
+        <line class="sweep-arm" x1="200" y1="200" x2="200" y2="20" />
+      </g>
+      <circle class="blip blip-1 d1" cx="268" cy="96" r="5" />
+      <circle class="blip blip-2 d2" cx="318" cy="238" r="4" />
+      <circle class="blip blip-3 d3" cx="232" cy="318" r="4" />
+      <circle class="blip blip-2 d4" cx="104" cy="282" r="4.5" />
+      <circle class="blip blip-1 d5" cx="88" cy="150" r="5" />
+      <circle class="blip blip-3 d6" cx="150" cy="70" r="3.5" />
+      <circle class="core" cx="200" cy="200" r="4" />
+      <text class="radar-label" x="206" y="32">CLASS I</text>
+      <text class="radar-label" x="206" y="77">CLASS II</text>
+      <text class="radar-label" x="206" y="122">CLASS III</text>
+    </svg>
+  </div>
+</section>
+
+<section class="metrics" aria-label="Dataset at a glance">
+  <div class="glass metric reveal"><div class="value" data-count="@Model.Notices">@Model.Notices.ToString("N0")</div><div class="label">recall notices (@years)</div></div>
+  <div class="glass metric metric-c1 reveal reveal-2"><div class="value" data-count="@Model.ClassI">@Model.ClassI.ToString("N0")</div><div class="label">Class I – most serious</div></div>
+  <div class="glass metric metric-c2 reveal reveal-3"><div class="value" data-count="@Model.ClassII">@Model.ClassII.ToString("N0")</div><div class="label">Class II</div></div>
+  <div class="glass metric reveal reveal-4"><div class="value" data-count="@Model.Firms">@Model.Firms.ToString("N0")</div><div class="label">manufacturers</div></div>
+</section>
+
+<section class="row g-3 pb-4" aria-label="What the platform does">
+  <div class="col-md-4 reveal"><div class="glass feature"><div class="feature-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="@icons#search" /></svg></div><h2>Find the recalls that matter</h2><p>Typo-tolerant search with class, company and date filters, plus similar-notice and project suggestions.</p></div></div>
+  <div class="col-md-4 reveal reveal-2"><div class="glass feature"><div class="feature-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="@icons#pulse" /></svg></div><h2>See the risk at a glance</h2><p>Every review gets a risk level and class breakdown from the notices it contains.</p></div></div>
+  <div class="col-md-4 reveal reveal-3"><div class="glass feature"><div class="feature-icon"><svg class="icon icon-lg" aria-hidden="true"><use href="@icons#share" /></svg></div><h2>Share with confidence</h2><p>Customers read the findings online or as a PDF. Internal notes never leave ANDtr, and access can be withdrawn at any time.</p></div></div>
+</section>

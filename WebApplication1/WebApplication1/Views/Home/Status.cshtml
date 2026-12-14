@@ -1,0 +1,22 @@
+@* Friendly page for HTTP error codes (404, 403, 400, 500) that keeps the original status. *@
+@model int
+@{
+    var (title, text) = Model switch
+    {
+        400 => ("The request could not be processed", "Something in the form or link was not valid, so nothing was changed. Go back and try again."),
+        403 => ("Access denied", "You do not have permission to do that."),
+        404 => ("Page not found", "The page does not exist, or it is not available to your account (for example a review that has not been shared with you, or whose access was withdrawn)."),
+        _ when Model >= 500 => ("Something went wrong", "The server could not complete the request. Please try again in a moment."),
+        _ => ("Request not completed", "The request could not be completed."),
+    };
+    ViewData["Title"] = title;
+}
+<div class="signal">
+  <svg class="icon icon-xl" aria-hidden="true"><use href="@Url.Content("~/img/icons.svg")#signal" /></svg>
+  <p class="eyebrow mb-2" aria-hidden="true">@(Model == 404 ? "Signal lost" : "Request stopped")</p>
+  <p class="code gradient-text mb-3" aria-hidden="true">@Model</p>
+  <h1 class="h3">@title</h1>
+  <p class="lead">@text</p>
+  <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Go to my start page</a>
+  <button type="button" class="btn btn-outline-secondary" data-action="back">Go back</button>
+</div>

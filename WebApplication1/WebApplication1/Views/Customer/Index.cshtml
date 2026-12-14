@@ -1,0 +1,52 @@
+@* WF-05 customer variant (US-12): the customer's projects and the reviews shared with them. *@
+@model List<Project>
+@{ ViewData["Title"] = "My projects"; }
+<h1 class="h3">My projects</h1>
+<p class="text-muted">Device projects your ANDtr contact is working on. Reports appear here once they have been shared with your organisation.</p>
+@if (Model.Count == 0) { <div class="alert alert-secondary">You have no projects yet.</div> }
+<div class="project-previews">
+@foreach (var p in Model) {
+  var preview = p.Reviews.OrderByDescending(r => r.CreatedAt).ThenBy(r => r.ReviewId).Take(2).ToList();
+  var featuredReview = preview.FirstOrDefault();
+  <article class="card project-preview" aria-labelledby="project-@p.ProjectId">
+    <div class="card-body">
+      <h2 id="project-@p.ProjectId" class="h5 mb-2"><a asp-action="Project" asp-route-id="@p.ProjectId">@p.Name</a></h2>
+      @if (!string.IsNullOrWhiteSpace(p.DeviceDescription)) {
+        <p class="project-description text-secondary">@p.DeviceDescription</p>
+      }
+      @if (featuredReview == null) {
+        <p class="text-muted mb-0">No reviews have been shared with you for this project yet.</p>
+      } else {
+        <p class="project-review-counts small mb-2">@p.Reviews.Count shared @(p.Reviews.Count == 1 ? "review" : "reviews")</p>
+        <ul class="project-review-list list-unstyled mb-0">
+          @foreach (var r in preview) {
+            <li>
+              <a asp-action="Review" asp-route-id="@r.ReviewId">@r.Name</a>
+              <div class="project-review-meta small">
+                <span class="badge @(r.Status == ReviewStatus.Done ? "text-bg-success" : "text-bg-secondary")">@r.Status</span>
+                <span>@r.ReviewNotices.Count @(r.ReviewNotices.Count == 1 ? "notice" : "notices")</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div class="card-footer project-preview-footer">
+      <a class="btn btn-sm btn-outline-primary" asp-action="Project" asp-route-id="@p.ProjectId" data-project-overview="@Url.Action("Index", "ProjectOverview", new { id = p.ProjectId })">Live overview<span class="visually-hidden"> for @p.Name</span></a>
+      @if (featuredReview == null) {
+        <a class="btn btn-sm btn-outline-primary" asp-action="Project" asp-route-id="@p.ProjectId">Open project<span class="visually-hidden">: @p.Name</span></a>
+      } else {
+        <a class="btn btn-sm btn-primary" asp-action="Review" asp-route-id="@featuredReview.ReviewId">Read shared review<span class="visually-hidden">: @featuredReview.Name</span></a>
+        @if (p.Reviews.Count > preview.Count) {
+          <a asp-action="Project" asp-route-id="@p.ProjectId">View all @p.Reviews.Count shared reviews<span class="visually-hidden"> for @p.Name</span></a>
+        }
+      }
+    </div>
+  </article>
+}
+</div>
+<partial name="_ProjectOverview" />
+
+@section Scripts {
+  <script src="~/js/project-overview.js" asp-append-version="true"></script>
+}

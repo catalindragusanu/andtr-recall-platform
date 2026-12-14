@@ -1,0 +1,1 @@
+{ "name": "andtr-docs", "private": true, "description": "Builds the .docx documentation from ../src/*.md", "scripts": { "build": "node make-docx.js", "screenshots": "node take-screenshots.mjs" }, "dependencies": { "docx": "^9.0.0" } }

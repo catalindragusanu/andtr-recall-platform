@@ -1,0 +1,141 @@
+@inject PendingApprovals PendingApprovals
+@* Shared page layout: app shell with side rail (bottom tab bar on phones), top bar with command palette and
+   theme toggle, toast messages and footer. Employees and visitors default to the dark theme, customers to light. *@
+@{
+    // Highlights the current section in the navigation (visual + aria-current for screen readers).
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string controller, string? action = null) =>
+        string.Equals(controller, currentController, StringComparison.OrdinalIgnoreCase)
+        && (action is null || string.Equals(action, currentAction, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+    string? Current(string controller, string? action = null) => Active(controller, action) == "active" ? "page" : null;
+    var isEmployee = User.IsInRole(Roles.Employee);
+    var isCustomer = !isEmployee && User.IsInRole(Roles.Customer);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var pending = isEmployee ? await PendingApprovals.CountAsync() : 0;
+    var hasRail = isEmployee || isCustomer;
+    var theme = isCustomer ? "light" : "dark";
+    var icons = Url.Content("~/img/icons.svg");
+    var userName = User.Identity?.Name ?? "";
+    var initial = userName.Length > 0 ? char.ToUpperInvariant(userName[0]).ToString() : "?";
+}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="@theme">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>@ViewData["Title"] - ANDtr Recall Platform</title>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="preload" href="~/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(hasRail ? "has-rail" : "")">
+    <div class="bg-fx" aria-hidden="true"></div>
+    <a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
+    <div class="app-shell">
+    @if (hasRail)
+    {
+        <aside class="side-rail">
+            <a class="brand" asp-controller="Home" asp-action="Index"><svg class="logo" aria-hidden="true"><use href="@icons#logo" /></svg><span>ANDtr Recall<small>Intelligence</small></span></a>
+            <nav aria-label="Main navigation">
+                <div class="rail-label" aria-hidden="true">Workspace</div>
+                <ul class="rail-nav">
+                    @if (isEmployee)
+                    {
+                        <li><a class="rail-link nav-link @Active("Notices")" aria-current="@Current("Notices")" asp-controller="Notices" asp-action="Index"><svg class="icon" aria-hidden="true"><use href="@icons#search" /></svg><span>Search notices</span></a></li>
+                        <li><a class="rail-link nav-link @(Active("Projects") + Active("Reviews"))" aria-current="@(Current("Projects") ?? Current("Reviews"))" asp-controller="Projects" asp-action="Index"><svg class="icon" aria-hidden="true"><use href="@icons#folder" /></svg><span>Projects &amp; reviews</span></a></li>
+                        <li><a class="rail-link nav-link @Active("Staff", "CreateCustomer")" aria-current="@Current("Staff", "CreateCustomer")" asp-controller="Staff" asp-action="CreateCustomer"><svg class="icon" aria-hidden="true"><use href="@icons#user-plus" /></svg><span>New customer</span></a></li>
+                        <li><a class="rail-link nav-link @Active("Staff", "Approvals")" aria-current="@Current("Staff", "Approvals")" asp-controller="Staff" asp-action="Approvals"><svg class="icon" aria-hidden="true"><use href="@icons#badge-check" /></svg><span>Approvals</span>@if (pending > 0) { <span class="badge rounded-pill text-bg-warning ms-1 pulse-dot">@pending<span class="visually-hidden"> waiting</span></span> }</a></li>
+                    }
+                    else
+                    {
+                        <li><a class="rail-link nav-link @Active("Customer")" aria-current="@Current("Customer")" asp-controller="Customer" asp-action="Index"><svg class="icon" aria-hidden="true"><use href="@icons#home" /></svg><span>My projects</span></a></li>
+                    }
+                </ul>
+            </nav>
+            <div class="rail-foot small text-muted px-2">
+                <span class="d-block mono">FDA recall dataset</span>
+                <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </div>
+        </aside>
+    }
+        <div class="app-main">
+            <header class="top-bar">
+                <a class="brand" asp-controller="Home" asp-action="Index"><svg class="logo" aria-hidden="true"><use href="@icons#logo" /></svg><span>ANDtr Recall<small>Intelligence</small></span></a>
+                @if (hasRail)
+                {
+                    <button type="button" class="palette-trigger" data-action="palette" aria-haspopup="dialog" aria-label="Search or jump to (Ctrl+K)">
+                        <svg class="icon" aria-hidden="true"><use href="@icons#search" /></svg><span>Search or jump to…</span><kbd>Ctrl K</kbd>
+                    </button>
+                }
+                <button type="button" class="icon-btn" data-action="theme" aria-label="Switch theme">
+                    <svg class="icon theme-icon-light" aria-hidden="true"><use href="@icons#moon" /></svg>
+                    <svg class="icon theme-icon-dark" aria-hidden="true"><use href="@icons#sun" /></svg>
+                </button>
+                @if (signedIn)
+                {
+                    <div class="user-chip">
+                        <span class="avatar" aria-hidden="true">@initial</span>
+                        <span class="who"><span class="visually-hidden">Signed in as </span><strong>@userName</strong><span class="badge role-pill">@(isEmployee ? "Employee" : isCustomer ? "Customer" : "Pending")</span></span>
+                    </div>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                        <button type="submit" class="icon-btn" aria-label="Log out" title="Log out"><svg class="icon" aria-hidden="true"><use href="@icons#logout" /></svg><span class="visually-hidden">Log out</span></button>
+                    </form>
+                }
+                else
+                {
+                    <nav aria-label="Account" class="d-flex gap-2">
+                        <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Login">Log in</a>
+                        <a class="btn btn-primary btn-sm d-none d-sm-inline-block" asp-controller="Account" asp-action="Register">Employee registration</a>
+                    </nav>
+                }
+            </header>
+
+            <div class="toast-stack" aria-live="polite">
+                @if (TempData["Success"] is string ok) { <div class="alert alert-success alert-dismissible fade show toast-note" role="status" data-autohide><svg class="icon" aria-hidden="true"><use href="@icons#badge-check" /></svg><span>@ok</span><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div> }
+                @if (TempData["Error"] is string err) { <div class="alert alert-danger alert-dismissible fade show toast-note" role="alert"><svg class="icon" aria-hidden="true"><use href="@icons#signal" /></svg><span>@err</span><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div> }
+            </div>
+
+            <main id="main" role="main" class="page" tabindex="-1">
+                @RenderBody()
+            </main>
+            <footer class="footer">ANDtr Medical Device Safety &amp; Recall Platform &middot; <a asp-controller="Home" asp-action="Privacy">Privacy</a></footer>
+        </div>
+    </div>
+
+    @if (hasRail)
+    {
+        <dialog id="palette" class="palette" aria-label="Search or jump to" data-endpoint="@Url.Action("Index", "Palette")" data-icons="@icons">
+            <div class="palette-input">
+                <svg class="icon" aria-hidden="true"><use href="@icons#search" /></svg>
+                <input type="text" role="combobox" aria-expanded="false" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search projects, reviews and notices" placeholder="Search projects, reviews, recall numbers…" autocomplete="off" spellcheck="false" />
+                <kbd>Esc</kbd>
+            </div>
+            <ul id="palette-list" class="palette-list" role="listbox" aria-label="Results"></ul>
+            <div class="palette-foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+            <template data-actions>
+                @if (isEmployee)
+                {
+                    <span data-title="Search notices" data-sub="Keyword, class, company and date filters" data-url="@Url.Action("Index", "Notices")" data-icon="search"></span>
+                    <span data-title="Projects & reviews" data-sub="Your dashboard" data-url="@Url.Action("Index", "Projects")" data-icon="folder"></span>
+                    <span data-title="New project" data-sub="Create a device project for a customer" data-url="@(Url.Action("Index", "Projects") + "#new-project")" data-icon="plus"></span>
+                    <span data-title="New customer account" data-sub="Create a customer login" data-url="@Url.Action("CreateCustomer", "Staff")" data-icon="user-plus"></span>
+                    <span data-title="Approvals" data-sub="@(pending > 0 ? pending + " waiting" : "Employee registrations")" data-url="@Url.Action("Approvals", "Staff")" data-icon="badge-check"></span>
+                }
+                else
+                {
+                    <span data-title="My projects" data-sub="Projects and shared reports" data-url="@Url.Action("Index", "Customer")" data-icon="home"></span>
+                }
+            </template>
+        </dialog>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

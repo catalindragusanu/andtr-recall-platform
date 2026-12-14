@@ -1,0 +1,17 @@
+@* WF-10 customer variant (US-22, US-23): shared reviews in one project with status and PDF links. *@
+@model Project
+@{ ViewData["Title"] = Model.Name; }
+<nav aria-label="Breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a asp-action="Index">My projects</a></li>
+  <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+</ol></nav>
+<h1 class="h3">@Model.Name</h1>
+<p>@Model.DeviceDescription</p>
+<h2 class="h5">Reports available to you</h2>
+@if (Model.Reviews.Count == 0) { <div class="alert alert-secondary">No reports have been shared with you for this project.</div> }
+else { <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Review</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+@foreach (var r in Model.Reviews) {
+  <tr><td>@r.Name</td><td><span class="badge @(r.Status == "Done" ? "text-bg-success" : "text-bg-secondary")">@r.Status</span></td>
+  <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" asp-action="Review" asp-route-id="@r.ReviewId">Read online</a>
+      <a class="btn btn-sm btn-outline-primary" asp-action="Pdf" asp-route-id="@r.ReviewId">Download PDF</a></td></tr> }
+</tbody></table></div> }

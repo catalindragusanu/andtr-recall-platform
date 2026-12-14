@@ -1,0 +1,9 @@
+digraph P { rankdir=TB; fontname="Helvetica"; node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#eef4f9", color="#0b3c5d"]; edge [color="#475467"];
+ a [label="1. Start-up: DbSeeder.SeedAsync\nmigrate · roles · import catalogue · demo data (config)"];
+ b [label="2. Exception handler + HSTS + HTTPS redirection\n(non-Development only)"];
+ c [label="3. Status code pages (re-execute /Home/Status?code=n)"];
+ d [label="4. Security headers\nX-Content-Type-Options · Referrer-Policy · X-Frame-Options"];
+ e [label="5. Routing"]; f [label="6. Authentication (Identity cookie,\nsecurity stamp checked every request)"];
+ g [label="7. Authorization ([Authorize(Roles=…)])"]; h [label="8. Static assets (MapStaticAssets)"];
+ i [label="9. MVC endpoint: global AutoValidateAntiforgeryToken filter\n→ controller action → WorkspaceService → view / PDF"];
+ a->b->c->d->e->f->g->h->i; }

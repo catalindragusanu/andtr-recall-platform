@@ -1,0 +1,15 @@
+@* WF-02 employee variant (US-04): create a customer account for a new or existing organisation. *@
+@model CreateCustomerViewModel
+@{ ViewData["Title"] = "Create customer account"; }
+<h1 class="h3">Create customer account</h1>
+<div class="row"><div class="col-lg-6">
+<form asp-action="CreateCustomer" method="post">
+  <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+  <div class="mb-3"><label asp-for="CustomerName" class="form-label"></label><input asp-for="CustomerName" class="form-control" list="orgs" /><datalist id="orgs">@foreach (var c in Model.ExistingCustomers) { <option value="@c.Name"></option> }</datalist><span asp-validation-for="CustomerName" class="text-danger"></span><div class="form-text">Pick an existing organisation or type a new one.</div></div>
+  <div class="mb-3"><label asp-for="DisplayName" class="form-label"></label><input asp-for="DisplayName" class="form-control" /><span asp-validation-for="DisplayName" class="text-danger"></span></div>
+  <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
+  <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" type="password" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
+  <button class="btn btn-primary" type="submit">Create customer account</button>
+</form></div>
+<div class="col-lg-5 mt-4 mt-lg-0"><h2 class="h6">Existing customers</h2><ul>@foreach (var c in Model.ExistingCustomers) { <li>@c.Name</li> }</ul></div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

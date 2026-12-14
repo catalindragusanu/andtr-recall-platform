@@ -1,0 +1,63 @@
+﻿@{ var icons = Url.Content("~/img/icons.svg"); }
+<div class="heart-grid">
+  <section class="card heart-live" aria-labelledby="heart-h">
+    <div class="card-body">
+      <h2 class="visually-hidden" id="heart-h">Current heart rate</h2>
+      <div class="heart-stage" data-heart="stage">
+        <svg class="heart-icon" viewBox="0 0 100 92" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="heart-fill" cx="34%" cy="28%" r="78%">
+              <stop offset="0" class="heart-stop-hi" />
+              <stop offset=".55" class="heart-stop-mid" />
+              <stop offset="1" class="heart-stop-lo" />
+            </radialGradient>
+          </defs>
+          <path class="heart-body" d="M50 88C20 66 2 49 2 28 2 12 14 2 28 2c10 0 18 6 22 14C54 8 62 2 72 2c14 0 26 10 26 26 0 21-18 38-48 60z" />
+          <path class="heart-vessel" d="M38 18c4 10 2 22-6 30M64 14c-2 9 2 18 10 22M50 30c0 14-4 26-12 36" />
+          <ellipse class="heart-shine" cx="27" cy="20" rx="13" ry="7" transform="rotate(-28 27 20)" />
+          <polyline class="heart-trace" points="18,50 34,50 40,40 46,62 53,28 59,56 63,50 82,50" />
+        </svg>
+        <canvas class="heart-3d" data-heart="heart3d" aria-hidden="true"></canvas>
+        <canvas class="heart-ecg" data-heart="ecg" aria-hidden="true"></canvas>
+        <p class="heart-bpm"><span data-heart="bpm">--</span><small>bpm</small></p>
+      </div>
+      <p class="small text-muted mb-2">Illustrative pulse trace animated from BPM. The watch sends heart-rate readings.</p>
+      <p class="heart-status" data-heart="status" role="status">Not connected.</p>
+      <div class="heart-actions">
+        <button type="button" class="btn btn-primary" data-heart="connect"><svg class="icon" aria-hidden="true"><use href="@icons#pulse" /></svg>Connect watch</button>
+        <button type="button" class="btn btn-outline-secondary" data-heart="connect-any">Show all Bluetooth devices</button>
+        <button type="button" class="btn btn-outline-secondary" data-heart="simulate" aria-pressed="false">Preview (simulated)</button>
+        <button type="button" class="btn btn-outline-secondary" data-heart="disconnect" hidden>Disconnect</button>
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-heart="announce"></p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="heart-session-h">
+    <div class="card-body">
+      <h2 class="h6 eyebrow" id="heart-session-h">This session</h2>
+      <dl class="heart-stats">
+        <div><dt>Min</dt><dd data-heart="min">–</dd></div>
+        <div><dt>Average</dt><dd data-heart="avg">–</dd></div>
+        <div><dt>Max</dt><dd data-heart="max">–</dd></div>
+        <div><dt>Readings</dt><dd data-heart="count">0</dd></div>
+      </dl>
+      <svg class="heart-chart" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <polyline data-heart="line" points="" />
+      </svg>
+      <p class="small text-muted mb-0">Last 2 minutes. <span data-heart="device"></span> <span data-heart="last"></span></p>
+    </div>
+  </section>
+</div>
+
+<div class="card mt-3"><div class="card-body small">
+  <h2 class="h6">How to connect</h2>
+  <ol class="mb-2">
+    <li>On the watch, turn on <strong>HR Data Broadcasts</strong> in Settings.</li>
+    <li>Use <strong>Chrome or Edge</strong> on this laptop with Bluetooth on, then press <strong>Connect watch</strong> and pick the watch.</li>
+    <li>If the watch is not listed, press <strong>Show all Bluetooth devices</strong>: some watches don't announce the heart-rate service until connected.</li>
+  </ol>
+  <p class="text-muted mb-0">Readings stay in this browser tab. While broadcasting, the watch may disconnect from the Huawei Health app.</p>
+</div></div>
+<script src="~/js/heart-animation.js" asp-append-version="true" defer></script>
+<script src="~/js/heart-3d.js" asp-append-version="true" defer></script>

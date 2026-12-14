@@ -1,0 +1,11 @@
+N1 PASS duplicate SourceKey. Cannot insert duplicate key row in object 'dbo.Notices' with unique index 'IX_No
+N2 PASS invalid review status. The UPDATE statement conflicted with the CHECK constraint "CK_Review_Status". Th
+N3 PASS duplicate review-notice pair. Violation of PRIMARY KEY constraint 'PK_ReviewNotices'. Cannot insert duplicate 
+N4 PASS project for unknown customer. The INSERT statement conflicted with the FOREIGN KEY constraint "FK_Projects_Cus
+N5 PASS second active share. Cannot insert duplicate key row in object 'dbo.ReviewShares' with unique index '
+N5b PASS revoked plus new active share is allowed. 
+N6 PASS duplicate customer name. Cannot insert duplicate key row in object 'dbo.Customers' with unique index 'IX_
+N7 PASS delete customer in use (Restrict). The DELETE statement conflicted with the REFERENCE constraint "FK_AspNetUsers_Cu
+N8 PASS NULL recall number. Cannot insert the value NULL into column 'RecallNumber', table 'AndtrRecall.dbo.
+P1 PASS project delete cascades to reviews and links (rows before=4, after=0)
+Notices present after all tests (rollbacks worked): 616

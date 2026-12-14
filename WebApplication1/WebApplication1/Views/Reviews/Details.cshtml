@@ -1,0 +1,85 @@
+@* WF-06/WF-07 Review editor and comments panel (US-13 to US-17): notices, status, notes and comments. *@
+@model Review
+@{
+  ViewData["Title"] = Model.Name;
+  var shared = Model.Shares.Any(s => s.RevokedAt == null);
+  var me = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+  var project = Model.Project!;
+  var done = Model.Status == ReviewStatus.Done;
+  var icons = Url.Content("~/img/icons.svg");
+}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a asp-controller="Projects" asp-action="Index">Projects</a></li>
+  <li class="breadcrumb-item"><a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId">@project.Name</a></li>
+  <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+</ol></nav>
+<div class="review-head">
+  <div><span class="customer">@project.Customer!.Name · @project.Name</span><h1>@Model.Name</h1></div>
+  <div class="toolbar">
+    <span class="badge fs-6 @(Model.Status == "Done" ? "text-bg-success" : "text-bg-secondary") align-self-center">@Model.Status</span>
+    <form asp-action="Status" method="post"><input type="hidden" name="id" value="@Model.ReviewId" /><input type="hidden" name="done" value="@((Model.Status != "Done").ToString().ToLower())" />
+      <button class="btn btn-outline-success btn-sm">@(Model.Status == "Done" ? "Reopen" : "Mark as Done")</button></form>
+    <a class="btn btn-outline-primary btn-sm" asp-action="Share" asp-route-id="@Model.ReviewId"><svg class="icon" aria-hidden="true"><use href="@icons#share" /></svg>Sharing (@(shared ? "shared" : "not shared"))</a>
+    <a class="btn btn-outline-primary btn-sm" asp-action="Pdf" asp-route-id="@Model.ReviewId"><svg class="icon" aria-hidden="true"><use href="@icons#file" /></svg>Download PDF</a>
+    @if (!done) { <a class="btn btn-primary btn-sm" asp-controller="Notices" asp-action="Index" asp-route-reviewId="@Model.ReviewId"><svg class="icon" aria-hidden="true"><use href="@icons#search" /></svg>Find notices to add</a> }
+  </div>
+</div>
+<partial name="_RiskProfile" model="RiskProfile.From(Model.ReviewNotices.Select(rn => rn.Notice))" />
+
+<details class="mb-2"><summary class="small">Rename review</summary>
+  <form asp-action="Rename" method="post" class="row g-2 mt-1"><input type="hidden" name="id" value="@Model.ReviewId" />
+    <div class="col-md-6"><label class="visually-hidden" for="newName">New review name</label><input id="newName" name="name" value="@Model.Name" class="form-control" maxlength="200" required /></div>
+    <div class="col-auto"><button class="btn btn-primary btn-sm">Rename</button></div></form></details>
+<section class="card my-3"><div class="card-body"><h2 class="h5">Findings summary &amp; internal notes</h2>
+<form asp-action="Notes" method="post">
+  <input type="hidden" name="id" value="@Model.ReviewId" />
+  <div class="mb-2"><label class="form-label" for="summary">Findings summary <span class="badge text-bg-primary">visible to customer when shared</span></label><textarea id="summary" name="summary" class="form-control" rows="3" maxlength="4000">@Model.Summary</textarea></div>
+  <div class="mb-2"><label class="form-label" for="internalNotes">Internal notes <span class="badge text-bg-warning">employees only – never shared or in PDF</span></label><textarea id="internalNotes" name="internalNotes" class="form-control" rows="2" maxlength="4000">@Model.InternalNotes</textarea></div>
+  <button class="btn btn-primary btn-sm">Save notes</button>
+</form></div></section>
+
+<h2 class="section-title"><svg class="icon" aria-hidden="true"><use href="@icons#pulse" /></svg>Notices in this review (@Model.ReviewNotices.Count)</h2>
+@if (done) { <div class="alert alert-info small" role="note">This review is <strong>Done</strong>: its notice list is locked. Reopen it to add or remove notices. Notes and comments can still be edited.</div> }
+@if (Model.ReviewNotices.Count == 0) { <div class="empty-state"><svg class="icon icon-xl" aria-hidden="true"><use href="@icons#inbox" /></svg><p>No notices yet. <a asp-controller="Notices" asp-action="Index" asp-route-reviewId="@Model.ReviewId">Search for notices</a> and add them to this review.</p></div> }
+else {
+<ol class="timeline" aria-label="Notices by classification date">
+@foreach (var rn in Model.ReviewNotices.OrderBy(x => x.Notice!.CenterClassificationDate ?? DateTime.MaxValue).ThenBy(x => x.AddedAt)) {
+ var n = rn.Notice!;
+ <li class="timeline-item tl-@(n.RecallClass ?? "none")">
+ <div class="timeline-date">@(n.CenterClassificationDate?.ToString("dd MMM yyyy") ?? "Date not recorded")</div>
+ <article class="card mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between flex-wrap gap-2"><h3 class="h6"><a class="mono" asp-controller="Notices" asp-action="Details" asp-route-id="@n.NoticeId">@n.RecallNumber</a> – @(n.TradeName ?? n.ProductCodeName) <span class="badge badge-class-@(n.RecallClass ?? "none")">@n.ClassLabel</span></h3>
+    @if (!done) { <a class="btn btn-outline-danger btn-sm" asp-action="ConfirmRemove" asp-route-reviewId="@Model.ReviewId" asp-route-noticeId="@n.NoticeId">Remove<span class="visually-hidden"> @n.RecallNumber</span></a> }</div>
+  <div class="small text-muted">@n.FirmName · classified @(n.CenterClassificationDate?.ToString("dd MMM yyyy") ?? "n/a") · @Model.Comments.Count(c => c.NoticeId == n.NoticeId) comment(s)</div>
+  <p class="mb-1 mt-2">@n.ManufacturerRecallReason</p>
+ </div></article></li> }
+</ol> }
+
+<section id="comments" class="mt-4"><h2 class="section-title"><svg class="icon" aria-hidden="true"><use href="@icons#chat" /></svg>Comments</h2>
+<div class="comment-thread">
+@foreach (var c in Model.Comments.OrderBy(c => c.CreatedAt).ThenBy(c => c.CommentId)) {
+  var mine = c.AuthorId == me;
+  var isCustomerComment = c.Author?.CustomerId != null;
+  var target = c.NoticeId is null ? "whole review" : Model.ReviewNotices.FirstOrDefault(x => x.NoticeId == c.NoticeId)?.Notice?.RecallNumber;
+  <div class="@(c.IsInternal ? "comment-internal" : "comment-shared") @(mine ? "comment-mine" : "")">
+    <div class="small text-muted">@c.Author?.DisplayName · @c.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC@(c.EditedAt != null ? " (edited)" : "") · on @target ·
+      @if (isCustomerComment) { <strong>Customer feedback</strong> } else if (c.IsInternal) { <strong>Internal</strong> } else { <strong>Shared with customer</strong> }</div>
+    <div class="comment-body">@c.Body</div>
+    @if (mine) {
+      <details class="mt-1"><summary class="small">Edit / delete</summary>
+        <form asp-action="EditComment" method="post" class="mt-1"><input type="hidden" name="id" value="@Model.ReviewId" /><input type="hidden" name="commentId" value="@c.CommentId" />
+          <label class="visually-hidden" for="body-@c.CommentId">Comment text</label><textarea id="body-@c.CommentId" name="body" class="form-control mb-1" rows="2" maxlength="2000">@c.Body</textarea>
+          <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="shareWithCustomer" value="true" id="sh-@c.CommentId" checked="@(!c.IsInternal)" /><label class="form-check-label" for="sh-@c.CommentId">Visible to customer</label></div>
+          <button class="btn btn-sm btn-primary">Save</button></form>
+        <form asp-action="DeleteComment" method="post" class="mt-1"><input type="hidden" name="id" value="@Model.ReviewId" /><input type="hidden" name="commentId" value="@c.CommentId" /><button class="btn btn-sm btn-outline-danger" data-confirm="Delete this comment? This cannot be undone.">Delete comment</button></form>
+      </details> }
+  </div> }
+</div>
+@if (Model.Comments.Count == 0) { <p class="text-muted">No comments yet.</p> }
+<form asp-action="AddComment" method="post" class="card card-body mt-3"><input type="hidden" name="id" value="@Model.ReviewId" />
+  <div class="row g-2"><div class="col-md-4"><label class="form-label" for="noticeId">About</label><select id="noticeId" name="noticeId" class="form-select"><option value="">Whole review</option>
+    @foreach (var rn in Model.ReviewNotices) { <option value="@rn.NoticeId">@rn.Notice!.RecallNumber</option> }</select></div>
+  <div class="col-md-8"><label class="form-label" for="body">Comment</label><textarea id="body" name="body" class="form-control" rows="2" maxlength="2000" required></textarea></div></div>
+  <div class="form-check my-2"><input class="form-check-input" type="checkbox" name="shareWithCustomer" value="true" id="shareNew" /><label class="form-check-label" for="shareNew">Visible to customer (default: internal)</label></div>
+  <div><button class="btn btn-primary btn-sm">Add comment</button></div>
+</form></section>

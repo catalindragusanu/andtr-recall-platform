@@ -1,0 +1,39 @@
+@* Partial: compact risk profile of a review's notices (employee and customer review pages). No internal data. *@
+@model RiskProfile
+@{
+  string D(DateTime? d) => d?.ToString("dd MMM yyyy") ?? "n/a";
+  var segments = new (string Css, string Label, int Count)[]
+  {
+    ("risk-seg-1", "Class I", Model.ClassI), ("risk-seg-2", "Class II", Model.ClassII),
+    ("risk-seg-3", "Class III", Model.ClassIII), ("risk-seg-none", "Unclassified", Model.Unclassified),
+  };
+  var x = 0.0;
+  var gauge = Model.Level switch { "High" => 100, "Elevated" => 67, "Low" => 34, _ => 0 };
+  var aria = Model.Total == 0 ? "No notices" : string.Join(", ", segments.Where(s => s.Count > 0).Select(s => $"{s.Count} {s.Label}"));
+}
+<section class="card my-3 risk-card risk-level-@Model.Level.ToLowerInvariant()" aria-labelledby="risk-heading"><div class="card-body py-2">
+  <svg class="risk-gauge" viewBox="0 0 120 72" aria-hidden="true" focusable="false">
+    <path class="track" d="M12 62 A48 48 0 0 1 108 62" pathLength="100" />
+    @if (gauge > 0) { <path class="value" d="M12 62 A48 48 0 0 1 108 62" pathLength="100" stroke-dasharray="@gauge 100" /> }
+    <text x="60" y="56">@Model.Level</text>
+    <text class="gauge-cap" x="60" y="70">RISK LEVEL</text>
+  </svg>
+  <div class="risk-main">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <h2 class="h6 mb-0" id="risk-heading">Risk profile</h2>
+    <span class="badge risk-badge risk-badge-@Model.Level.ToLowerInvariant()">@Model.Level</span>
+    <span class="small text-muted">@Model.Total notice(s) · @Model.DistinctFirms firm(s)@(Model.EarliestClassified is null ? "" : " · classified " + D(Model.EarliestClassified) + " – " + D(Model.LatestClassified))</span>
+  </div>
+  <p class="small mb-2 mt-1">@Model.Explanation</p>
+  @if (Model.Total > 0) {
+  <svg class="risk-bar" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label="Notices by recall class: @aria">
+    @foreach (var s in segments.Where(s => s.Count > 0)) {
+      var w = Model.Percent(s.Count);
+      <rect class="@s.Css" x="@x.ToString(System.Globalization.CultureInfo.InvariantCulture)" y="0" width="@w.ToString(System.Globalization.CultureInfo.InvariantCulture)" height="6"><title>@s.Count @s.Label</title></rect>
+      x += w; }
+  </svg>
+  <ul class="list-inline small mb-0 mt-1 risk-legend">
+    @foreach (var s in segments) { <li class="list-inline-item"><span class="risk-swatch @s.Css" aria-hidden="true"></span>@s.Label: @s.Count</li> }
+  </ul> }
+  </div>
+</div></section>

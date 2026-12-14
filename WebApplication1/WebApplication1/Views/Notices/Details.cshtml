@@ -1,0 +1,43 @@
+@* WF-04 Notice details (US-08, US-09): full notice and the form to add it to an open review. *@
+@model NoticeDetailsViewModel
+@{
+  ViewData["Title"] = "Notice " + Model.Notice.RecallNumber;
+  var linkedReviewIds = Model.InReviewIds.ToHashSet();
+}
+<nav aria-label="Breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="@Model.Back">Search results</a></li>
+  <li class="breadcrumb-item active" aria-current="page">@Model.Notice.RecallNumber</li>
+</ol></nav>
+<h1 class="h3">@(Model.Notice.TradeName ?? Model.Notice.ProductCodeName ?? "Notice") <small class="text-muted">@Model.Notice.RecallNumber</small></h1>
+<p class="small text-muted mb-3">Read-only source record from the FDA recall dataset.</p>
+<div class="row g-4">
+  <div class="col-lg-8"><div class="card"><div class="card-body"><partial name="_NoticeFacts" model="Model.Notice" />
+    <p class="text-muted small mt-3 mb-0">Source record (read-only). Product code: @Model.Notice.ProductCode @Model.Notice.ProductCodeName · imported from @Model.Notice.ImportSource</p></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <h2 class="h5">Add to a review</h2>
+    <p class="text-muted small">Only open reviews are listed. Completed (Done) reviews must be reopened first.</p>
+    @if (Model.Reviews.Count == 0) {
+      <p class="text-muted">You have no open reviews. Create a project and review first.</p>
+      <a class="btn btn-outline-primary" asp-controller="Projects" asp-action="Index">Projects &amp; reviews</a> }
+    else if (Model.Reviews.All(r => linkedReviewIds.Contains(r.ReviewId))) {
+      <p class="text-muted mb-0">This notice is already in every open review you can edit.</p>
+    }
+    else {
+    <form asp-controller="Reviews" asp-action="AddNotice" method="post">
+      <input type="hidden" name="noticeId" value="@Model.Notice.NoticeId" />
+      <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+      <label class="form-label" for="reviewId">Customer › project › review</label>
+      <select id="reviewId" name="reviewId" class="form-select mb-2" required>
+        @foreach (var g in Model.Reviews.GroupBy(r => r.Project!.Customer!.Name)) {
+          <optgroup label="@g.Key">
+          @foreach (var r in g) {
+            var alreadyAdded = linkedReviewIds.Contains(r.ReviewId);
+            <option value="@r.ReviewId" disabled="@alreadyAdded">@r.Project!.Name › @r.Name@(alreadyAdded ? " (already added)" : "")</option>
+          }
+          </optgroup> }
+      </select>
+      <button class="btn btn-primary" type="submit">Add notice</button>
+    </form> }
+  </div></div></div>
+</div>
+@if (ViewData[SimilarNoticesViewModel.Key] is SimilarNoticesViewModel similar) { <partial name="_SimilarNotices" model="similar" /> }

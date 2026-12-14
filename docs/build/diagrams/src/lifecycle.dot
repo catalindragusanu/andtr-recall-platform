@@ -1,0 +1,8 @@
+digraph L { rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11, style="rounded,filled", shape=box, color="#0b3c5d", fillcolor="#eef4f9"]; edge [fontname="Helvetica", fontsize=9, color="#475467"];
+ subgraph cluster_s { label="Review status"; style=rounded; color="#98a2b3";
+  ip [label="In progress\nadd / remove notices\nnotes · comments"]; dn [label="Done\nnotice list locked\nnotes · comments allowed", fillcolor="#e8f6ee", color="#067647"]; }
+ ip -> dn [label="Mark as Done\n(CompletedAt set)"]; dn -> ip [label="Reopen\n(CompletedAt cleared)"];
+ subgraph cluster_sh { label="Sharing (independent of status)"; style=rounded; color="#98a2b3";
+  ns [label="Not shared\ncustomer gets 404"]; sh [label="Shared (active ReviewShare)\ncustomer reads, comments,\ndownloads PDF", fillcolor="#fff6e5", color="#b54708"]; rv [label="Revoked\nrow kept as history\ncustomer gets 404"]; }
+ ns -> sh [label="Share + confirm"]; sh -> rv [label="Revoke"]; rv -> sh [label="Share again\n(new row)"];
+}

@@ -1,0 +1,102 @@
+@* WF-03 Search and results (US-05, US-06, US-07): keyword, filters, sorting and paging.
+   WF-02: with an "active review" chosen, each result can be added to it in one click. *@
+@model NoticeSearchViewModel
+@{
+  ViewData["Title"] = "Search notices";
+  var q = Model.Query; var r = Model.Result; var active = Model.ActiveReview;
+  var back = Context.Request.Path + Context.Request.QueryString;
+  RouteValueDictionary Rv(int page) => new() { ["q"] = q.Q, ["recallClass"] = q.RecallClass, ["company"] = q.Company,
+      ["from"] = q.From?.ToString("yyyy-MM-dd"), ["to"] = q.To?.ToString("yyyy-MM-dd"), ["sort"] = q.Sort, ["reviewId"] = active?.ReviewId, ["page"] = page };
+  var prevRoute = Rv(r.Page - 1).ToDictionary(k => k.Key, k => k.Value?.ToString());
+  var nextRoute = Rv(r.Page + 1).ToDictionary(k => k.Key, k => k.Value?.ToString());
+  var highlight = r.UsedFuzzy ? new List<string>() : Model.Terms;
+  var icons = Url.Content("~/img/icons.svg");
+}
+<div class="page-head"><div><p class="eyebrow mb-1">FDA recall dataset</p><h1>Search recall notices</h1></div></div>
+@if (active is not null) {
+  <div class="active-review" role="note">
+    <div><span class="text-muted small d-block">Adding results to</span>
+      <strong>@active.Project!.Customer!.Name › @active.Project.Name › @active.Name</strong></div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-primary" asp-controller="Reviews" asp-action="Details" asp-route-id="@active.ReviewId">Back to review</a>
+      <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-q="@q.Q" asp-route-recallClass="@q.RecallClass" asp-route-company="@q.Company" asp-route-from="@q.From?.ToString("yyyy-MM-dd")" asp-route-to="@q.To?.ToString("yyyy-MM-dd")" asp-route-sort="@q.Sort" asp-route-page="@r.Page">Stop adding</a>
+    </div>
+  </div> }
+<form method="get" asp-action="Index" class="glass search-hero" role="search">
+  <div class="row g-2">
+    <div class="col-12"><label class="form-label" for="q">Keywords (device, product, company)</label><div class="q-field"><svg class="icon" aria-hidden="true"><use href="@icons#search" /></svg><input id="q" name="q" value="@q.Q" class="form-control" maxlength="100" placeholder="e.g. infusion pump, catheter, Medtronic" /></div></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="recallClass">Recall class</label>
+      <select id="recallClass" name="recallClass" class="form-select">
+        <option value="">Any</option>
+        <option value="1" selected="@(q.RecallClass=="1")">Class I</option><option value="2" selected="@(q.RecallClass=="2")">Class II</option><option value="3" selected="@(q.RecallClass=="3")">Class III</option></select></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="company">Company</label><input id="company" name="company" value="@q.Company" class="form-control" /></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="from">Classified from</label><input id="from" type="date" name="from" value="@q.From?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="to">Classified to</label><input id="to" type="date" name="to" value="@q.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-12 col-md-3"><label class="form-label" for="sort">Sort by</label>
+      <select id="sort" name="sort" class="form-select">
+        <option value="date_desc" selected="@(q.Sort is null or "date_desc")">Date – newest first</option>
+        <option value="date_asc" selected="@(q.Sort=="date_asc")">Date – oldest first</option>
+        <option value="class_asc" selected="@(q.Sort=="class_asc")">Class – I to III</option>
+        <option value="class_desc" selected="@(q.Sort=="class_desc")">Class – III to I</option></select></div>
+    <div class="col-12 col-md-3"><label class="form-label" for="reviewId">Add results to</label>
+      <select id="reviewId" name="reviewId" class="form-select">
+        <option value="">No review (browse only)</option>
+        @foreach (var g in Model.OpenReviews.GroupBy(x => x.Project!.Customer!.Name)) {
+          <optgroup label="@g.Key">
+          @foreach (var rv in g) { <option value="@rv.ReviewId" selected="@(rv.ReviewId == active?.ReviewId)">@rv.Project!.Name › @rv.Name</option> }
+          </optgroup> }
+      </select></div>
+    <div class="col-12 d-flex align-items-end gap-2"><button class="btn btn-primary" type="submit">Search</button><a class="btn btn-outline-secondary" asp-action="Index" asp-route-reviewId="@active?.ReviewId">Clear filters</a></div>
+  </div>
+</form>
+<div class="recall-results-heading mb-3">
+  <h2 class="h5 mb-1" id="search-results" role="status" aria-live="polite">@r.Total.ToString("N0") @(r.Total == 1 ? "notice" : "notices") found</h2>
+  @if (r.UsedFuzzy && r.Total > 0) { <p class="mb-1">Showing results with similar spellings.</p> }
+  <p class="small text-muted mb-0">Dates use the FDA centre classification date.</p>
+  @if (!string.IsNullOrWhiteSpace(q.Q) || q.RecallClass is "1" or "2" or "3" || !string.IsNullOrWhiteSpace(q.Company) || q.From.HasValue || q.To.HasValue) {
+    <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0 mt-2" aria-label="Active search filters">
+      @if (!string.IsNullOrWhiteSpace(q.Q)) { <li class="recall-filter">Keywords · @q.Q</li> }
+      @if (q.RecallClass is "1" or "2" or "3") { <li class="recall-filter">Class @(q.RecallClass switch { "1" => "I", "2" => "II", _ => "III" })</li> }
+      @if (!string.IsNullOrWhiteSpace(q.Company)) { <li class="recall-filter">Company · @q.Company</li> }
+      @if (q.From is { } from) { <li class="recall-filter">From @from.ToString("dd MMM yyyy")</li> }
+      @if (q.To is { } to) { <li class="recall-filter">Through @to.ToString("dd MMM yyyy")</li> }
+    </ul>
+  }
+</div>
+@if (r.DatesSwapped) { <div class="alert alert-info py-2 small">The “from” date was after the “to” date, so the two were swapped.</div> }
+@if (r.Items.Count == 0) { <div class="empty-state"><svg class="icon icon-xl" aria-hidden="true"><use href="@icons#signal" /></svg><p>No notices match. Try fewer keywords, a wider date range, or a different spelling.</p></div> }
+else {
+<div class="table-responsive recall-results mb-3"><table class="table table-hover align-middle results-table mb-0" aria-labelledby="search-results">
+  <thead><tr><th scope="col">Recall</th><th scope="col">Product / company</th><th scope="col">Class</th><th scope="col">Classified</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
+  @foreach (var n in r.Items) {
+    var added = Model.InActiveReview.Contains(n.NoticeId);
+    <tr id="n-@n.NoticeId" class="edge-@(n.RecallClass ?? "none") @(added ? "row-added" : "")"><td class="text-nowrap mono">@n.RecallNumber</td>
+      <td><strong>@Highlighter.Highlight(n.TradeName ?? n.ProductCodeName ?? "—", highlight)</strong><br /><span class="text-muted">@Highlighter.Highlight(n.FirmName, highlight)</span>
+        @if (!string.IsNullOrWhiteSpace(n.ManufacturerRecallReason)) { <div class="small text-secondary result-snippet">@Highlighter.Snippet(n.ManufacturerRecallReason, highlight)</div> }</td>
+      <td><span class="badge badge-class-@(n.RecallClass ?? "none")">@n.ClassLabel</span></td>
+      <td class="text-nowrap">@(n.CenterClassificationDate?.ToString("dd MMM yyyy") ?? "—")</td>
+      <td class="text-nowrap"><div class="d-flex gap-1 justify-content-end">
+        <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@n.NoticeId" asp-route-back="@back">View<span class="visually-hidden"> @n.RecallNumber</span></a>
+        @if (active is not null) {
+          if (added) { <span class="badge text-bg-success align-self-center add-done">✓ In review<span class="visually-hidden"> @active.Name</span></span> }
+          else {
+            <form asp-controller="Reviews" asp-action="AddNotice" method="post" class="d-inline">
+              <input type="hidden" name="reviewId" value="@active.ReviewId" /><input type="hidden" name="noticeId" value="@n.NoticeId" />
+              <input type="hidden" name="returnUrl" value="@(back + "#n-" + n.NoticeId)" />
+              <button class="btn btn-sm btn-primary"><svg class="icon" aria-hidden="true"><use href="@icons#plus" /></svg>Add<span class="visually-hidden"> @n.RecallNumber to @active.Name</span></button>
+            </form> } }
+      </div></td></tr> }
+  </tbody></table></div>
+<nav aria-label="Result pages"><ul class="pagination flex-wrap">
+  @if (r.Page > 1) {
+    <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@prevRoute">Previous</a></li>
+  } else {
+    <li class="page-item disabled"><span class="page-link" aria-disabled="true">Previous</span></li>
+  }
+  <li class="page-item disabled"><span class="page-link" aria-current="page">Page @r.Page of @r.TotalPages</span></li>
+  @if (r.Page < r.TotalPages) {
+    <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@nextRoute">Next</a></li>
+  } else {
+    <li class="page-item disabled"><span class="page-link" aria-disabled="true">Next</span></li>
+  }
+</ul></nav> }

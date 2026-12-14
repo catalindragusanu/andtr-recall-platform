@@ -1,0 +1,46 @@
+@* Partial: notices suggested from the project's name and device description, each with an "Add to review" form. *@
+@model ProjectSuggestionsViewModel
+@{ var returnUrl = Context.Request.Path + Context.Request.QueryString; }
+<section id="suggestions" class="card mt-4 insight-suggestions" aria-labelledby="suggestions-heading"><div class="card-body">
+  <h2 class="h5" id="suggestions-heading">Suggested notices</h2>
+  @if (Model.Keywords.Count == 0) {
+    <p class="text-muted mb-0">Add a device description to this project to get notice suggestions.</p> }
+  else {
+  <p class="text-muted small">Matched against the project's name and device description. Keywords:
+    @foreach (var k in Model.Keywords) { <span class="insight-chip insight-chip-muted">@k</span> }</p>
+  @if (Model.OpenReviews.Count == 0) {
+    <div class="alert alert-secondary small" role="note">This project has no open review. Create a review above to add suggested notices to it.</div> }
+  @if (Model.Items.Count == 0) {
+    <p class="text-muted mb-0">No notices match these keywords.</p> }
+  else {
+  <ul class="list-unstyled mb-0 insight-list">
+  @foreach (var s in Model.Items) {
+    var n = s.Notice;
+    var already = Model.InReviews.TryGetValue(n.NoticeId, out var ids) ? ids : new HashSet<int>();
+    var addable = Model.OpenReviews.Where(r => !already.Contains(r.ReviewId)).ToList();
+    <li class="insight-item">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          <div class="d-flex flex-wrap gap-2 align-items-baseline">
+            <a asp-controller="Notices" asp-action="Details" asp-route-id="@n.NoticeId" asp-route-back="@returnUrl">@n.RecallNumber</a>
+            <span class="badge badge-class-@(n.RecallClass ?? "none")">@n.ClassLabel</span>
+            <span>@(n.TradeName ?? n.ProductCodeName ?? "Unnamed product")</span>
+            @if (Model.InReviewNames.TryGetValue(n.NoticeId, out var names)) { <span class="badge text-bg-success">Already in: @string.Join(", ", names)</span> }
+          </div>
+          <div class="small text-muted">@(n.FirmName ?? "Firm not recorded")@(n.CenterClassificationDate is { } d ? " · classified " + d.ToString("dd MMM yyyy") : "")</div>
+          <div class="insight-chips">@foreach (var k in s.MatchedKeywords) { <span class="insight-chip">@k</span> }</div>
+        </div>
+        @if (addable.Count > 0) {
+        <form asp-controller="Reviews" asp-action="AddNotice" method="post" class="d-flex gap-1 align-items-start insight-add">
+          <input type="hidden" name="noticeId" value="@n.NoticeId" />
+          <input type="hidden" name="returnUrl" value="@returnUrl" />
+          <label class="visually-hidden" for="sugg-review-@n.NoticeId">Review for @n.RecallNumber</label>
+          <select id="sugg-review-@n.NoticeId" name="reviewId" class="form-select form-select-sm" required>
+            @foreach (var r in addable) { <option value="@r.ReviewId">@r.Name</option> }
+          </select>
+          <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">Add to review<span class="visually-hidden"> @n.RecallNumber</span></button>
+        </form> }
+      </div>
+    </li> }
+  </ul> } }
+</div></section>

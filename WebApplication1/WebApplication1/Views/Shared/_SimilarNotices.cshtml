@@ -1,0 +1,22 @@
+@* Partial: other notices most like the one being viewed (same product code, regulation, firm or name words). *@
+@model SimilarNoticesViewModel
+<section class="card mt-4 insight-similar" aria-labelledby="similar-heading"><div class="card-body">
+  <h2 class="h5" id="similar-heading">Similar notices</h2>
+  @if (Model.Items.Count == 0) {
+    <p class="text-muted mb-0">No similar notices were found in the dataset.</p> }
+  else {
+  <p class="text-muted small">Ranked by shared product code, regulation, firm and words in the product name.</p>
+  <ul class="list-unstyled mb-0 insight-list">
+  @foreach (var s in Model.Items) {
+    var n = s.Notice;
+    <li class="insight-item">
+      <div class="d-flex flex-wrap gap-2 align-items-baseline">
+        <a asp-controller="Notices" asp-action="Details" asp-route-id="@n.NoticeId" asp-route-back="@Model.Back">@n.RecallNumber</a>
+        <span class="badge badge-class-@(n.RecallClass ?? "none")">@n.ClassLabel</span>
+        <span>@(n.TradeName ?? n.ProductCodeName ?? "Unnamed product")</span>
+      </div>
+      <div class="small text-muted">@(n.FirmName ?? "Firm not recorded")@(n.CenterClassificationDate is { } d ? " · classified " + d.ToString("dd MMM yyyy") : "")</div>
+      <div class="insight-chips">@foreach (var r in s.Reasons) { <span class="insight-chip">@r</span> }</div>
+    </li> }
+  </ul> }
+</div></section>

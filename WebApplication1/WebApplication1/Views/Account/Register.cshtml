@@ -1,0 +1,17 @@
+@* WF-02 Employee self-registration (US-03). The account gets no role until approved. *@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Employee registration"; }
+<div class="auth-wrap"><div class="glass auth-card reveal">
+<a class="brand" asp-controller="Home" asp-action="Index"><svg class="logo" aria-hidden="true"><use href="@Url.Content("~/img/icons.svg")#logo" /></svg><span>ANDtr Recall<small>Intelligence</small></span></a>
+<h1>Employee registration</h1>
+<div class="alert alert-info">New employee accounts have <strong>no access</strong> until an authorised ANDtr employee approves them.</div>
+<form asp-action="Register" method="post">
+  <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+  <div class="mb-3"><label asp-for="DisplayName" class="form-label"></label><input asp-for="DisplayName" class="form-control" /><span asp-validation-for="DisplayName" class="text-danger"></span></div>
+  <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="username" /><span asp-validation-for="Email" class="text-danger"></span></div>
+  <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger"></span><div class="form-text">At least 8 characters with upper and lower case, a digit and a symbol.</div></div>
+  <div class="mb-3"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
+  <button class="btn btn-primary w-100" type="submit">Request employee account</button>
+</form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

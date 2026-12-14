@@ -1,0 +1,66 @@
+== Q1 Recalls per class (GROUP BY, ORDER BY)
+RecallClass Notices
+----------- -------
+1 175
+2 429
+3 12
+== Q2 Recall numbers shared by several product codes (HAVING)
+RecallNumbersWithManyProductCodes
+---------------------------------
+33
+RecallNumber ProductCodes
+------------ ------------
+Z-0156-2015 2
+Z-0158-2015 2
+Z-0161-2015 2
+== Q3 Keyword + class + date range + stable sort + first page (WHERE, LIKE, BETWEEN, ORDER BY, OFFSET/FETCH)
+NoticeId RecallNumber RecallClass CenterClassificationDate TradeName
+-------- ------------ ----------- ------------------------ ---------
+2 Z-0156-2015 2 2014-10-31 Modified MP-4Cardioplegia Delivery Syste
+3 Z-0161-2015 2 2014-10-31 MiniPrime Cardioplegia Set with Conducer
+4 Z-0158-2015 2 2014-10-31 Clear Cardioplegia Delivery Sets
+381 Z-0156-2015 2 2014-10-31 Modified MP-4Cardioplegia Delivery Syste
+382 Z-0161-2015 2 2014-10-31 MiniPrime Cardioplegia Set with Conducer
+== Q4 Companies with the most notices (aggregate, TOP)
+FirmName Notices
+-------- -------
+Nellcor Puritan Bennett Inc. (dba Covidien Ltd) 56
+Terumo Cardiovascular Systems Corp 40
+Haemonetics Corporation 39
+GE Healthcare, LLC 37
+Stryker Instruments Div. of Stryker Corporation 29
+== Q5 Notices per classification year (function YEAR, NULL handling)
+Year Notices
+---- -------
+2010 164
+2020 43
+2018 42
+2024 35
+2014 32
+2025 28
+== Q6 Customer > project > review > notice (multi-table JOIN)
+Customer Project Review Status RecallNumber RecallClass
+-------- ------- ------ ------ ------------ -----------
+Acme Cardio Ltd (demo) CardioPump X1 Initial recall review In progress Z-0156-2015 2
+Acme Cardio Ltd (demo) CardioPump X1 Initial recall review In progress Z-0161-2015 2
+Acme Cardio Ltd (demo) CardioPump X1 Initial recall review In progress Z-0361-2016 2
+== Q7 Active shares per customer (LEFT JOIN, conditional count)
+Name ActiveShares
+---- ------------
+Acme Cardio Ltd (demo) 0
+Beta Ortho Ltd (demo) 0
+== Q8 Reviews with no notices (anti-join)
+ReviewId Name
+-------- ----
+== Q9 Firms with more Class I notices than the average firm (subquery)
+FirmName ClassI
+-------- ------
+Nellcor Puritan Bennett Inc. (dba Covidien Ltd) 56
+GE Medical Systems China Co., Ltd. 18
+Cook, Inc. 17
+Draeger Medical, Inc. 11
+GE Healthcare, LLC 11
+== Q10 Comments with author role and visibility (customers may see only IsInternal = 0)
+Review DisplayName Role IsInternal Body
+------ ----------- ---- ---------- ----
+Initial recall review Erin Employee (demo) Employee 1 persist-check-123

@@ -1,0 +1,7 @@
+@* Shown to a self-registered employee until another employee approves the account (US-03). *@
+@{ ViewData["Title"] = "Awaiting approval"; }
+<div class="signal" role="status">
+  <svg class="icon icon-xl" aria-hidden="true"><use href="@Url.Content("~/img/icons.svg")#badge-check" /></svg>
+  <h1 class="h3">Awaiting approval</h1>
+  <p class="lead">Your account has been created but has no employee privileges yet. An authorised ANDtr employee must approve it. Log out and back in once approved.</p>
+</div>

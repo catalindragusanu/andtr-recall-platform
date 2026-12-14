@@ -1,0 +1,42 @@
+@* WF-08 Sharing panel (US-18, US-19): share with the project's customer or revoke access. *@
+@model Review
+@{
+  ViewData["Title"] = "Share review";
+  var active = Model.Shares.FirstOrDefault(s => s.RevokedAt == null);
+  var customer = Model.Project!.Customer!;
+  var sharedComments = Model.Comments.Count(c => !c.IsInternal && c.Author?.CustomerId == null);
+  var past = Model.Shares.Where(s => s.RevokedAt != null).OrderByDescending(s => s.RevokedAt).ToList();
+}
+<p><a asp-action="Details" asp-route-id="@Model.ReviewId">&larr; Back to review</a></p>
+<h1 class="h3">Share “@Model.Name”</h1>
+<div class="row g-4"><div class="col-lg-7">
+  <div class="card"><div class="card-body"><h2 class="h5">Preview of what the customer will see</h2>
+    <ul>
+      <li>Customer: <strong>@customer.Name</strong> (project “@Model.Project.Name”)</li>
+      <li>Status: @Model.Status</li>
+      <li>@Model.ReviewNotices.Count notice(s) with product, company, class, dates, reason and source reference</li>
+      <li>Findings summary: @(string.IsNullOrWhiteSpace(Model.Summary) ? "none recorded" : "included")</li>
+      <li>@sharedComments employee comment(s) marked “visible to customer”</li>
+      <li>Online discussion (customer can comment) and a PDF download</li>
+    </ul>
+    <section class="card review-findings mb-3"><div class="card-body">
+      <h3 class="h6">Findings summary</h3>
+      @if (!string.IsNullOrWhiteSpace(Model.Summary)) { <p class="mb-0 comment-body">@Model.Summary</p> }
+      else { <p class="mb-0 text-muted">ANDtr has yet to add a findings summary.</p> }
+    </div></section>
+    <p><a class="btn btn-outline-primary btn-sm" asp-action="Pdf" asp-route-id="@Model.ReviewId">Preview PDF</a> <span class="text-muted small">Customer download</span></p>
+    <p class="text-muted small mb-0">Internal notes and internal comments are never shared.</p></div></div></div>
+<div class="col-lg-5">
+  <div class="card"><div class="card-body"><h2 class="h5">Sharing state</h2>
+  @if (active != null) {
+    <p><span class="badge text-bg-success">Shared</span> with @customer.Name since @active.GrantedAt.ToString("dd MMM yyyy HH:mm") UTC. Access: read + comment.</p>
+    <form asp-action="Revoke" method="post"><input type="hidden" name="id" value="@Model.ReviewId" />
+      <button class="btn btn-danger" data-confirm="Revoke access? The customer loses online and PDF access immediately.">Revoke access</button></form>
+    <p class="text-muted small mt-2">Revoking blocks future online and PDF access. It cannot recall a PDF the customer has already downloaded.</p>
+  } else {
+    <p><span class="badge text-bg-secondary">Not shared</span></p>
+    <form asp-action="Share" method="post"><input type="hidden" name="id" value="@Model.ReviewId" />
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="confirm" value="true" id="confirm" /><label class="form-check-label" for="confirm">I confirm I want to share this review with @customer.Name.</label></div>
+      <button class="btn btn-primary">Share review</button></form> }
+  @if (past.Count > 0) { <h3 class="h6 mt-3">History</h3><ul class="small">@foreach (var s in past) { <li>Shared @s.GrantedAt.ToString("dd MMM yyyy"), revoked @s.RevokedAt!.Value.ToString("dd MMM yyyy HH:mm") UTC</li> }</ul> }
+  </div></div></div></div>

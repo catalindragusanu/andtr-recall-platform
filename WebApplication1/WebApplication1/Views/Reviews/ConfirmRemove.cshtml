@@ -1,0 +1,8 @@
+@* Confirmation before removing a notice from a review (US-14). *@
+@model ConfirmRemoveViewModel
+@{ ViewData["Title"] = "Remove notice"; }
+<h1 class="h4">Remove notice from review?</h1>
+<p>Notice <strong>@Model.Link.Notice!.RecallNumber</strong> will be removed from this review. The source notice itself is not changed.</p>
+@if (Model.CommentCount > 0) { <div class="alert alert-warning">@Model.CommentCount comment(s) attached to this notice in this review will also be deleted.</div> }
+<form asp-action="RemoveNotice" method="post"><input type="hidden" name="reviewId" value="@Model.Link.ReviewId" /><input type="hidden" name="noticeId" value="@Model.Link.NoticeId" />
+  <button class="btn btn-danger">Remove notice</button> <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Link.ReviewId">Cancel</a></form>

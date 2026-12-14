@@ -1,0 +1,30 @@
+digraph G {
+ rankdir=TB; bgcolor=white; fontname="Helvetica"; nodesep=0.3; ranksep=0.4; newrank=true;
+ node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, color="#0b3c5d", fillcolor="#eef4f9", penwidth=1.3, margin="0.12,0.06"];
+ edge [fontname="Helvetica", fontsize=11, color="#475467"];
+ browser [label="Web browser (employee / customer)\nBootstrap 5 · jQuery validation", fillcolor="#ffffff"];
+ fda [style="rounded,dashed", label="accessdata.fda.gov\n(source links only)", fillcolor="#ffffff"];
+ cfg [shape=note, label="appsettings*.json\nenvironment variables", fillcolor="#ffffff"];
+ subgraph cluster_app { label="ASP.NET Core 10 MVC application (Kestrel)"; style="rounded"; color="#0b3c5d"; fontsize=14;
+   mw [label="Middleware pipeline\nheaders · status pages · routing\nauthentication · authorization"];
+   ctrl [label="Controllers\nHome · Account · Staff · Notices\nProjects · Reviews · Customer"];
+   views [label="Razor views + view models\n19 pages · _Layout · _NoticeFacts"];
+   svc [label="Services\nWorkspaceService (rules)\nNoticeSearchService · ReportService\nCurrentActor · SafeLinks", fillcolor="#f4ecfb", color="#6b2f8a"];
+   ident [label="ASP.NET Core Identity\ncookie auth · roles · lockout", fillcolor="#fff6e5", color="#b54708"];
+   pdf [label="QuestPDF\n(Community licence)", fillcolor="#fff6e5", color="#b54708"];
+   seed [label="Start-up\nDbSeeder · CatalogImporter\nRichDemoSeeder", fillcolor="#e8f6ee", color="#067647"];
+   ef [label="EF Core 10\nApplicationDbContext · migrations", fillcolor="#e8f6ee", color="#067647"];
+ }
+ db [shape=cylinder, label="SQL Server / LocalDB\ndatabase AndtrRecall", fillcolor="#e8f6ee", color="#067647"];
+ json [shape=note, label="fda-notices.json\n616 FDA recall rows", fillcolor="#ffffff"];
+ {rank=same; browser; fda; cfg;}
+ {rank=same; ctrl; views;}
+ {rank=same; svc; ident; pdf;}
+ {rank=same; ef; seed; json;}
+ browser -> mw [label=" forms + antiforgery"]; cfg -> mw [style=dotted];
+ browser -> fda [style=dotted, label="opens link"];
+ mw -> ctrl; ctrl -> views [label="model"]; views -> browser [style=dashed, label="HTML", constraint=false];
+ ctrl -> svc; ctrl -> ident; svc -> pdf [label="BuildPdf"];
+ svc -> ef; ident -> ef; seed -> ef; json -> seed [label="import"];
+ ef -> db [label="SqlClient (TDS)"];
+}

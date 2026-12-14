@@ -1,0 +1,8 @@
+@* Shown when a signed-in user opens a page their role cannot use. *@
+@{ ViewData["Title"] = "Access denied"; }
+<div class="signal">
+  <svg class="icon icon-xl" aria-hidden="true"><use href="@Url.Content("~/img/icons.svg")#badge-check" /></svg>
+  <h1 class="h3">Access denied</h1>
+  <p class="lead">You do not have permission to view that page. Employee pages need an approved employee account; customer pages need a customer account.</p>
+  <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Go to my start page</a>
+</div>
